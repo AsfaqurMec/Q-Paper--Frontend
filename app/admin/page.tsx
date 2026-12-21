@@ -1,11 +1,9 @@
-import { AppShell } from "@/components/app-shell";
 import { AdminDashboardView } from "@/components/admin-dashboard-view";
-import { api, requireAdmin } from "@/lib/api";
+import { api } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const user = await requireAdmin();
   const [adminStats, users, tickets, papersResult, hierarchy, requestsResult, paymentOptions, plans] = await Promise.all([
     api.adminDashboard(),
     api.adminUsers(),
@@ -18,17 +16,15 @@ export default async function AdminPage() {
   ]);
 
   return (
-    <AppShell user={user}>
-      <AdminDashboardView
-        initialStats={adminStats}
-        initialUsers={users}
-        initialTickets={tickets}
-        initialPapers={papersResult.papers}
-        initialHierarchy={hierarchy}
-        initialRequests={requestsResult.requests}
-        initialPaymentOptions={paymentOptions}
-        initialPlans={plans}
-      />
-    </AppShell>
+    <AdminDashboardView
+      initialStats={adminStats}
+      initialUsers={users}
+      initialTickets={tickets}
+      initialPapers={papersResult.papers}
+      initialHierarchy={hierarchy}
+      initialRequests={requestsResult.requests}
+      initialPaymentOptions={paymentOptions}
+      initialPlans={plans}
+    />
   );
 }

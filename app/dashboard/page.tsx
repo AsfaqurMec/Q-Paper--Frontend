@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   ArrowRight,
   BookOpen,
@@ -58,6 +59,10 @@ export default async function DashboardPage() {
     api.questionBankHierarchy().catch(() => []),
     api.questionBankCategories().catch(() => [])
   ]);
+
+  if (user?.role === "student") {
+    redirect("/student/dashboard");
+  }
 
   const totalPapers = papers.length;
   const totalQuestionsInBank = dashboard?.stats?.questionBankCount || 3507;

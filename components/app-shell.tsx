@@ -4,13 +4,20 @@ import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import {
+  Archive,
   BarChart3,
   Bell,
   BookOpenCheck,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
+  Compass,
   CreditCard,
   FilePlus2,
+  GitFork,
+  GraduationCap,
+  HelpCircle,
+  Home,
   LayoutDashboard,
   LifeBuoy,
   Link2,
@@ -20,8 +27,10 @@ import {
   Moon,
   Search,
   ShieldCheck,
+  Sliders,
   Sparkles,
   Sun,
+  Target,
   User,
   Users,
   X
@@ -35,19 +44,49 @@ import Image from "next/image";
 import logo from "../public/logo.png";
 import logosmall from "../public/logo-small.png";
 
-const nav: Array<{ href: Route; label: string; icon: typeof LayoutDashboard; badge?: string }> = [
+type NavItem = { href: Route; label: string; icon: any; badge?: string };
+
+// 1. TEACHER NAVIGATION (Default for teachers and standard educators)
+const teacherNav: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/dashboard/papers/new", label: "Create Paper", icon: FilePlus2 },
+  { href: "/dashboard/exams" as Route, label: "Student Exams & Grading", icon: GraduationCap, badge: "Live" },
   { href: "/dashboard/my-questions", label: "My Questions", icon: ListChecks },
   { href: "/dashboard/question-bank", label: "Question Bank", icon: BookOpenCheck },
+  { href: "/dashboard/share", label: "Share Links", icon: Link2 },
   { href: "/dashboard/subscription", label: "Subscription", icon: CreditCard },
   { href: "/dashboard/profile", label: "My Profile", icon: User },
-  { href: "/dashboard/share", label: "Share Links", icon: Link2 },
   { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
-  { href: "/dashboard/support", label: "Support", icon: MessageSquareText },
-  { href: "/admin", label: "Admin", icon: ShieldCheck },
-  { href: "/admin/users", label: "User Management", icon: Users },
-  { href: "/admin/curriculum", label: "Curriculum", icon: BookOpenCheck }
+  { href: "/dashboard/support", label: "Support Desk", icon: MessageSquareText }
+];
+
+// 2. ADMIN NAVIGATION (Platform & Institution Control)
+const adminNav: NavItem[] = [
+  { href: "/admin", label: "Admin Overview", icon: ShieldCheck },
+  { href: "/admin/users", label: "User & Role Management", icon: Users },
+  { href: "/admin/curriculum", label: "Curriculum Taxonomy", icon: BookOpenCheck },
+  { href: "/dashboard/exams" as Route, label: "Exam Operations", icon: GraduationCap, badge: "Admin" },
+  { href: "/dashboard/question-bank", label: "Question Bank Studio", icon: ListChecks },
+  { href: "/dashboard/papers/new", label: "Create Question Paper", icon: FilePlus2 },
+  { href: "/dashboard/support", label: "Support Tickets", icon: MessageSquareText },
+  { href: "/dashboard/profile", label: "Admin Profile", icon: User }
+];
+
+// 3. STUDENT NAVIGATION (Dedicated Learner Studio)
+const studentNav: NavItem[] = [
+  { href: "/student/dashboard" as Route, label: "Learner Dashboard", icon: Home },
+  { href: "/student/exams" as Route, label: "My Examinations", icon: ClipboardList, badge: "CBT" },
+  { href: "/student/practice" as Route, label: "Practice Lab", icon: Target },
+  { href: "/student/knowledge-graph" as Route, label: "Knowledge Graph (DAG)", icon: GitFork, badge: "AI" },
+  { href: "/student/mistake-vault" as Route, label: "Smart Mistake Vault", icon: Archive, badge: "Spaced" },
+  { href: "/student/roadmap" as Route, label: "7-Day Revision Roadmap", icon: Compass, badge: "Sprint" },
+  { href: "/student/simulator" as Route, label: "Score Simulator", icon: Sliders, badge: "What-If" },
+  { href: "/student/learning-profile" as Route, label: "Learning DNA (BKT)", icon: BookOpenCheck },
+  { href: "/student/misconceptions" as Route, label: "Concept Traps", icon: Sparkles },
+  { href: "/student/issues" as Route, label: "Question Challenges", icon: HelpCircle },
+  { href: "/student/profile" as Route, label: "Student Profile", icon: User },
+  { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
+  { href: "/dashboard/support", label: "Support Desk", icon: MessageSquareText }
 ];
 
 export function AppShell({ children, user }: { children: React.ReactNode; user: UserSession }) {
@@ -109,7 +148,28 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
     };
   }, [drawerOpen]);
 
-  const visibleNav = nav.filter((item) => !item.href.startsWith("/admin") || user.role === "admin");
+  const visibleNav = user.role === "admin"
+    ? adminNav
+    : user.role === "student"
+      ? studentNav
+      : teacherNav;
+
+  const homeHref = (user.role === "student"
+    ? "/student/dashboard"
+    : user.role === "admin"
+      ? "/admin"
+      : "/dashboard") as Route;
+
+  const profileHref = (user.role === "student" ? "/student/profile" : "/dashboard/profile") as Route;
+
+  // Distraction-free exam room: hide sidebars and header during live testing
+  if (pathname.includes("/take")) {
+    return (
+      <main id="app-main-content" className="h-[100dvh] w-full overflow-y-auto bg-background">
+        {children}
+      </main>
+    );
+  }
 
   return (
     <div className="flex h-[100dvh] w-full overflow-hidden bg-background">
@@ -134,7 +194,7 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
       >
         {/* Drawer Header: Fixed at top */}
         <div className="flex h-14 sm:h-16 shrink-0 items-center justify-between border-b border-border px-4 bg-card">
-          <Link href="/dashboard" onClick={() => setDrawerOpen(false)} className="flex items-center gap-2">
+          <Link href={homeHref} onClick={() => setDrawerOpen(false)} className="flex items-center gap-2">
             <Image src={logo} alt="Q-Paper logo" className="h-7 w-auto object-contain" />
           </Link>
           <Button
@@ -152,7 +212,12 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
         <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar px-3 py-3 space-y-1">
           {visibleNav.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
+            const active =
+              pathname === item.href ||
+              (item.href !== "/dashboard" &&
+                item.href !== "/admin" &&
+                item.href !== "/student/dashboard" &&
+                pathname.startsWith(item.href));
             return (
               <Link
                 key={item.href}
@@ -183,7 +248,7 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
         {/* Drawer Footer / User Information & Support: Fixed at bottom */}
         <div className="shrink-0 border-t border-border p-3 space-y-2.5 bg-card">
           <Link
-            href="/dashboard/profile"
+            href={profileHref}
             onClick={() => setDrawerOpen(false)}
             className="flex items-center gap-2.5 rounded-lg border border-border bg-muted/40 p-2 text-xs transition hover:border-primary/50"
           >
@@ -236,7 +301,7 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
         </div>
 
         <div className="flex items-center justify-between gap-2 mt-1 shrink-0">
-          <Link href="/dashboard" className={cn("flex items-center gap-3 px-2", collapsed && "justify-center w-full")}>
+          <Link href={homeHref} className={cn("flex items-center gap-3 px-2", collapsed && "justify-center w-full")}>
             {collapsed ? (
               <Image src={logosmall} alt="Q-Paper logo" className="h-8 w-8 object-contain" />
             ) : (
@@ -248,7 +313,12 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
         <nav className="mt-4 flex-1 min-h-0 space-y-1 overflow-y-auto overscroll-contain custom-scrollbar pr-1">
           {visibleNav.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
+            const active =
+              pathname === item.href ||
+              (item.href !== "/dashboard" &&
+                item.href !== "/admin" &&
+                item.href !== "/student/dashboard" &&
+                pathname.startsWith(item.href));
             return (
               <Link
                 key={item.href}
@@ -275,11 +345,29 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
         <div className={cn("mt-auto pt-3 shrink-0", collapsed && "hidden")}>
           <div className="rounded-lg border border-border bg-background p-3.5 shadow-2xs">
             <div className="flex items-center gap-2 text-xs font-semibold">
-              <LifeBuoy className="h-4 w-4 text-primary shrink-0" />
-              <span>Priority Support</span>
+              {user.role === "student" ? (
+                <>
+                  <Sparkles className="h-4 w-4 text-emerald-500 shrink-0" />
+                  <span>Learner Studio</span>
+                </>
+              ) : user.role === "admin" ? (
+                <>
+                  <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
+                  <span>Platform Control</span>
+                </>
+              ) : (
+                <>
+                  <LifeBuoy className="h-4 w-4 text-primary shrink-0" />
+                  <span>Priority Support</span>
+                </>
+              )}
             </div>
             <p className="mt-1.5 text-[11px] text-muted-foreground leading-normal">
-              ৩,৫০০+ প্রশ্ন ব্যাংক ও ওএমআর ৪-সেট প্রশ্ন সহায়তা প্রস্তুত।
+              {user.role === "student"
+                ? "BKT নলেজ ট্র্যাকিং ও কনসেপ্ট ট্র্যাপ অ্যানালিটিক্স সক্রিয়।"
+                : user.role === "admin"
+                  ? "সিস্টেম রোল, কারিকুলাম ও প্রশ্ন ব্যাংক নিয়ন্ত্রিত।"
+                  : "৩,৫০০+ প্রশ্ন ব্যাংক ও ওএমআর ৪-সেট প্রশ্ন সহায়তা প্রস্তুত।"}
             </p>
           </div>
         </div>
@@ -301,7 +389,7 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
             >
               <Menu className="h-5 w-5" />
             </Button>
-            <Link href="/dashboard" className="flex items-center gap-1.5 lg:hidden" title="ExamCraft Dashboard">
+            <Link href={homeHref} className="flex items-center gap-1.5 lg:hidden" title="Q-Paper Studio">
               <Image src={logosmall} alt="Logo" className="h-7 w-7 object-contain" />
             </Link>
           </div>
@@ -330,17 +418,29 @@ export function AppShell({ children, user }: { children: React.ReactNode; user: 
               {isDark ? <Sun className="h-4 w-4 text-amber-500" /> : <Moon className="h-4 w-4" />}
             </Button>
 
-            <Link
-              href="/dashboard/subscription"
-              className="hidden xs:inline-flex items-center gap-1 rounded-md bg-secondary px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-secondary-foreground hover:bg-secondary/80 transition"
-              title="Current Package"
-            >
-              <BarChart3 className="h-3 w-3 hidden sm:inline" />
-              <span>{user.plan.toUpperCase()}</span>
-            </Link>
+            {user.role === "student" ? (
+              <span className="hidden xs:inline-flex items-center gap-1 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs font-semibold">
+                <GraduationCap className="h-3 w-3 hidden sm:inline" />
+                <span>STUDENT</span>
+              </span>
+            ) : user.role === "admin" ? (
+              <span className="hidden xs:inline-flex items-center gap-1 rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400 px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs font-semibold">
+                <ShieldCheck className="h-3 w-3 hidden sm:inline" />
+                <span>ADMIN</span>
+              </span>
+            ) : (
+              <Link
+                href="/dashboard/subscription"
+                className="hidden xs:inline-flex items-center gap-1 rounded-md bg-secondary px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-secondary-foreground hover:bg-secondary/80 transition"
+                title="Current Package"
+              >
+                <BarChart3 className="h-3 w-3 hidden sm:inline" />
+                <span>{user.plan.toUpperCase()}</span>
+              </Link>
+            )}
 
             <Link
-              href="/dashboard/profile"
+              href={profileHref}
               className="flex items-center gap-1.5 rounded-lg border border-transparent p-0.5 sm:px-2 sm:py-1 text-xs transition-colors hover:border-border hover:bg-muted/50"
               title="View & Edit Profile"
             >

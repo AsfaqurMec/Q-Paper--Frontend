@@ -19,7 +19,25 @@ import type {
   PaymentOption,
   PaymentRequest,
   Plan,
-  UserSession
+  UserSession,
+  ExamAttemptClient,
+  ExamResultData,
+  PracticeSessionData,
+  QuestionIssueReport,
+  StudentDashboardData,
+  StudentExamCard,
+  StudentLearningProfileData,
+  StudentMisconceptionItem,
+  StudentProfile,
+  TeacherAssignmentItem,
+  ExamAnalyticsData,
+  PublicExamDetails,
+  QuestionDetailAndSimilarData,
+  KnowledgeGraphData,
+  MistakeVaultData,
+  RevisionRoadmapData,
+  ExamReadinessData,
+  ExamAutopsyData
 } from "@/lib/api-types";
 
 async function unwrap<T>(response: Response): Promise<T> {
@@ -99,6 +117,10 @@ export async function fetchPublicSharedPaper(token: string, password?: string): 
 export const clientApi = {
   plans: () =>
     apiRequest<Plan[]>("/api/plans"),
+  papers: () =>
+    apiRequest<Paper[]>("/api/papers"),
+  paper: (id: string) =>
+    apiRequest<Paper>(`/api/papers/${id}`),
   getProfile: () =>
     apiRequest<UserSession>("/api/auth/profile"),
   updateProfile: (data: {
@@ -250,7 +272,124 @@ export const clientApi = {
     apiRequest<PaymentRequest>(`/api/admin/payment-requests/${id}/reject`, {
       method: "POST",
       body: JSON.stringify({ reason })
-    })
+    }),
+
+  // ─── Student Module ───
+  studentGetProfile: () => apiRequest<StudentProfile>("/api/student/profile"),
+  studentUpdateProfile: (data: {
+    guardianName?: string;
+    guardianPhone?: string;
+    phone?: string;
+    studentRoll?: string;
+    leaderboardOptIn?: boolean;
+    enrolledSubjects?: string[];
+  }) =>
+    apiRequest<StudentProfile>("/api/student/profile", { method: "PUT", body: JSON.stringify(data) }),
+  studentEnroll: (code: string) =>
+    apiRequest<{ success: boolean; message: string; institutionName: string; className: string; section: string }>("/api/student/enroll", {
+      method: "POST",
+      body: JSON.stringify({ code })
+    }),
+  studentDashboard: () => apiRequest<StudentDashboardData>("/api/student/dashboard"),
+  studentExams: (filter?: string) => apiRequest<StudentExamCard[]>(`/api/student/exams${filter ? `?filter=${filter}` : ""}`),
+  studentExamDetails: (id: string) => apiRequest<any>(`/api/student/exams/${id}`),
+  studentStartExam: (id: string) => apiRequest<ExamAttemptClient>(`/api/student/exams/${id}/start`, { method: "POST" }),
+  studentGetAttempt: (attemptId: string) => apiRequest<ExamAttemptClient>(`/api/student/exams/attempts/${attemptId}`),
+  studentSaveAnswer: (attemptId: string, data: any) =>
+    apiRequest<{ success: boolean; serverTime: string; remainingSeconds: number }>(`/api/student/exams/attempts/${attemptId}/save-answer`, {
+      method: "PUT",
+      body: JSON.stringify(data)
+    }),
+  studentSubmitExam: (attemptId: string) =>
+    apiRequest<{ success: boolean; status: string; message: string }>(`/api/student/exams/attempts/${attemptId}/submit`, { method: "POST" }),
+  studentExamResult: (id: string) => apiRequest<ExamResultData>(`/api/student/exams/${id}/result`),
+  studentLearningProfile: () => apiRequest<StudentLearningProfileData>("/api/student/learning-profile"),
+  studentMisconceptions: () => apiRequest<StudentMisconceptionItem[]>("/api/student/misconceptions"),
+  studentPracticeRecommendations: () => apiRequest<any[]>("/api/student/practice/recommendations"),
+  studentStartPractice: (data: { type?: string; subjectId: string; chapterId?: string; questionCount?: number; questionType?: string }) =>
+    apiRequest<PracticeSessionData>("/api/student/practice/start", { method: "POST", body: JSON.stringify(data) }),
+  studentGetPracticeSession: (sessionId: string) =>
+    apiRequest<PracticeSessionData>(`/api/student/practice/sessions/${sessionId}`),
+  studentSubmitPractice: (sessionId: string, responses: any[]) =>
+    apiRequest<PracticeSessionData>(`/api/student/practice/sessions/${sessionId}/submit`, {
+      method: "POST",
+      body: JSON.stringify({ responses })
+    }),
+  studentGetQuestionDetailsAndSimilar: (questionId: string) =>
+    apiRequest<QuestionDetailAndSimilarData>(`/api/student/questions/${questionId}/similar`),
+  studentReportIssue: (data: { questionId: string; assignmentId?: string; practiceSessionId?: string; reason: string; explanation: string }) =>
+    apiRequest<QuestionIssueReport>("/api/student/issues", { method: "POST", body: JSON.stringify(data) }),
+  studentGetIssues: () => apiRequest<QuestionIssueReport[]>("/api/student/issues"),
+
+  // ─── Student Learning Intelligence Suite ───
+  studentKnowledgeGraph: (subjectId?: string) =>
+    apiRequest<KnowledgeGraphData>(`/api/student/knowledge-graph${subjectId ? `?subjectId=${subjectId}` : ""}`),
+  studentMistakeVault: (subject?: string) =>
+    apiRequest<MistakeVaultData>(`/api/student/mistake-vault${subject ? `?subject=${subject}` : ""}`),
+  studentReviewMistake: (vaultItemId: string, selectedAnswerIndex: number, confidence?: "very_confident" | "somewhat_confident" | "guessing") =>
+    apiRequest<any>(`/api/student/mistake-vault/${vaultItemId}/review`, {
+      method: "POST",
+      body: JSON.stringify({ selectedAnswerIndex, ...(confidence ? { confidence } : {}) })
+    }),
+  studentRoadmap: (subject?: string) =>
+    apiRequest<RevisionRoadmapData>(`/api/student/roadmap${subject ? `?subject=${subject}` : ""}`),
+  studentReadiness: (subject?: string) =>
+    apiRequest<ExamReadinessData>(`/api/student/readiness${subject && subject !== "all" ? `?subject=${encodeURIComponent(subject)}` : ""}`),
+  studentSimulateReadiness: (simulations: Array<{ topicId: string; simulatedMastery: number }>, subjectFilter?: string) =>
+    apiRequest<ExamReadinessData>("/api/student/readiness/simulate", {
+      method: "POST",
+      body: JSON.stringify({ simulations, ...(subjectFilter && subjectFilter !== "all" ? { subjectFilter } : {}) })
+    }),
+  studentExamAutopsy: (examId: string) =>
+    apiRequest<ExamAutopsyData>(`/api/student/exams/${examId}/autopsy`),
+  studentSocraticTutor: (data: {
+    questionId: string;
+    studentMessage: string;
+    history?: Array<{ role: "student" | "tutor"; text: string }>;
+    studentAnswerIndex?: number;
+    confidence?: "very_confident" | "somewhat_confident" | "guessing";
+    timeSpentSeconds?: number;
+    revealLevel?: "socratic" | "step_by_step";
+  }) =>
+    apiRequest<import("./api-types").SocraticTutorResponse>("/api/student/socratic-tutor", {
+      method: "POST",
+      body: JSON.stringify(data)
+    }),
+  studentEvaluateCQDraft: (data: { questionId: string; draftAnswer: string }) =>
+    apiRequest<import("./api-types").CQEvaluateResponse>("/api/student/practice/cq-evaluate", {
+      method: "POST",
+      body: JSON.stringify(data)
+    }),
+  studentGuardianDigest: () =>
+    apiRequest<import("./api-types").GuardianDigestData>("/api/student/guardian-digest"),
+
+  // ─── Teacher Exam Module ───
+  teacherCreateAssignment: (data: any) => apiRequest<any>("/api/teacher/exams/assignments", { method: "POST", body: JSON.stringify(data) }),
+  teacherGetAssignments: () => apiRequest<TeacherAssignmentItem[]>("/api/teacher/exams/assignments"),
+  teacherGetSubmissions: (id: string) => apiRequest<any>(`/api/teacher/exams/assignments/${id}/submissions`),
+  teacherGetSubmissionForGrading: (attemptId: string) => apiRequest<any>(`/api/teacher/exams/submissions/${attemptId}`),
+  teacherGradeSubmission: (attemptId: string, data: any) =>
+    apiRequest<any>(`/api/teacher/exams/submissions/${attemptId}/grade`, { method: "PUT", body: JSON.stringify(data) }),
+  teacherPublishResults: (id: string) =>
+    apiRequest<{ success: boolean; message: string }>(`/api/teacher/exams/assignments/${id}/publish-results`, { method: "POST" }),
+  teacherCreateInvitation: (data: any) => apiRequest<any>("/api/teacher/exams/invitations", { method: "POST", body: JSON.stringify(data) }),
+  teacherGetInvitations: () => apiRequest<any[]>("/api/teacher/exams/invitations"),
+  teacherGetIssues: () => apiRequest<QuestionIssueReport[]>("/api/teacher/exams/issues"),
+  teacherResolveIssue: (id: string, data: any) =>
+    apiRequest<any>(`/api/teacher/exams/issues/${id}/resolve`, { method: "PUT", body: JSON.stringify(data) }),
+  teacherGetExamAnalytics: (id: string) =>
+    apiRequest<ExamAnalyticsData>(`/api/teacher/exams/assignments/${id}/analytics`),
+
+  // ─── Question Bank Client Methods ───
+  questionBank: (query?: string) => apiRequest<any[]>(`/api/question-bank${query ? `?${query}` : ""}`),
+  questionBankCategories: () => apiRequest<string[]>("/api/question-bank/categories"),
+  questionBankHierarchy: () => apiRequest<any[]>("/api/question-bank/hierarchy"),
+
+  // ─── Public Exam Join & Share Link Methods ───
+  studentGetPublicExam: (tokenOrKey: string) =>
+    apiRequest<PublicExamDetails>(`/api/student/public-exam/${tokenOrKey}`),
+  studentJoinExam: (tokenOrKey: string, data: any) =>
+    apiRequest<any>(`/api/student/join/${tokenOrKey}`, { method: "POST", body: JSON.stringify(data) })
 };
 
 

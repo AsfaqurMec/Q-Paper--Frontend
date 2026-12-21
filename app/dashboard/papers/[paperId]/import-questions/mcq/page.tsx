@@ -14,5 +14,5 @@ export default async function McqQuestionsPage({ params }: { params: Promise<{ p
     redirect("/dashboard/my-questions");
   }
 
-  return <QuestionEditor paper={paper} initialType="mcq" lockType userRole={user?.role || "user"} userPlan={user?.plan || "free"} />;
+  return <QuestionEditor paper={paper} initialType="mcq" lockType userRole={user?.role === "admin" ? "admin" : "user"} userPlan={user?.plan || "free"} />;
 }

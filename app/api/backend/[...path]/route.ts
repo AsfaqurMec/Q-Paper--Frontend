@@ -26,7 +26,8 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
     cleanPath[0] === "plans" ||
     cleanPath[0] === "health" ||
     cleanPath[0] === "curriculum" ||
-    (cleanPath[0] === "shared-links" && cleanPath[1] === "public");
+    (cleanPath[0] === "shared-links" && cleanPath[1] === "public") ||
+    (cleanPath[0] === "student" && (cleanPath[1] === "public-exam" || cleanPath[1] === "join"));
 
   if (!token && !isPublicRoute) {
     return NextResponse.json({ success: false, message: "Authentication required", data: null }, { status: 401 });
@@ -104,6 +105,24 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
         } catch (refreshErr) {
           console.warn("[Proxy] Automatic session refresh failed:", refreshErr);
         }
+      }
+    }
+
+    if (cleanPath[0] === "student" && cleanPath[1] === "join" && response.ok) {
+      const cloned = response.clone();
+      try {
+        const payload = await cloned.json();
+        if (payload.success && payload.data?.tokens?.accessToken) {
+          cookieStore.set(ACCESS_COOKIE, payload.data.tokens.accessToken, authCookieOptions);
+          if (payload.data.tokens.refreshToken) {
+            cookieStore.set(REFRESH_COOKIE, payload.data.tokens.refreshToken, refreshCookieOptions);
+          }
+          if (payload.data.user) {
+            cookieStore.set(USER_COOKIE, JSON.stringify(payload.data.user), userCookieOptions);
+          }
+        }
+      } catch (err) {
+        console.warn("[Proxy] Could not set join session cookies:", err);
       }
     }
 

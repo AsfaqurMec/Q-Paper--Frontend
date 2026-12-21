@@ -74,7 +74,13 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         setError(payload.message || "Authentication failed. Please verify your credentials.");
         return;
       }
-      const nextTarget = searchParams.get("next") || (searchParams.get("from") === "landing" ? "/dashboard/subscription" : null) || "/dashboard";
+      const userRole = payload.data?.role;
+      const defaultTarget = userRole === "student"
+        ? "/student/dashboard"
+        : userRole === "admin"
+          ? "/admin"
+          : "/dashboard";
+      const nextTarget = searchParams.get("next") || (searchParams.get("from") === "landing" ? "/dashboard/subscription" : null) || defaultTarget;
       router.push(nextTarget as Route);
       router.refresh();
     } catch (err: any) {

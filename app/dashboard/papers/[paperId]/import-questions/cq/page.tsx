@@ -14,5 +14,5 @@ export default async function CqQuestionsPage({ params }: { params: Promise<{ pa
     redirect("/dashboard/my-questions");
   }
 
-  return <QuestionEditor paper={paper} initialType="cq" lockType userRole={user?.role || "user"} userPlan={user?.plan || "free"} />;
+  return <QuestionEditor paper={paper} initialType="cq" lockType userRole={user?.role === "admin" ? "admin" : "user"} userPlan={user?.plan || "free"} />;
 }
