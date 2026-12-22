@@ -387,9 +387,9 @@ export const clientApi = {
 
   // ─── Public Exam Join & Share Link Methods ───
   studentGetPublicExam: (tokenOrKey: string) =>
-    apiRequest<PublicExamDetails>(`/api/student/public-exam/${tokenOrKey}`),
+    apiRequest<PublicExamDetails>(`/api/student/public-exam/${encodeURIComponent(tokenOrKey)}`),
   studentJoinExam: (tokenOrKey: string, data: any) =>
-    apiRequest<any>(`/api/student/join/${tokenOrKey}`, { method: "POST", body: JSON.stringify(data) })
+    apiRequest<any>(`/api/student/join/${encodeURIComponent(tokenOrKey)}`, { method: "POST", body: JSON.stringify(data) })
 };
 
 

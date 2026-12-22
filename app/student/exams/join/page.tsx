@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -23,7 +22,6 @@ import { clientApi } from "@/lib/client-api";
 import type { PublicExamDetails } from "@/lib/api-types";
 
 export default function StudentJoinExamGenericPage() {
-  const router = useRouter();
   const [codeOrKey, setCodeOrKey] = useState("");
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [exam, setExam] = useState<PublicExamDetails | null>(null);
@@ -90,8 +88,8 @@ export default function StudentJoinExamGenericPage() {
         localStorage.setItem("examcraft_access_token", res.tokens.accessToken);
       }
 
-      // Navigate to CBT test runner
-      router.push(`/student/exams/${exam.id}/take`);
+      // Full navigation ensures StudentLayout sees the fresh join session cookies
+      window.location.assign(`/student/exams/${exam.id}/take`);
     } catch (err: any) {
       setError(err.message || "Failed to enter examination. Check entry key.");
     } finally {
@@ -288,6 +286,7 @@ export default function StudentJoinExamGenericPage() {
                     <Lock className="h-4 w-4 absolute left-3.5 top-3 text-slate-400" />
                     <input
                       type="text"
+                      required
                       placeholder="e.g. EXAM-8291"
                       value={entryKeyInput}
                       onChange={(e) => setEntryKeyInput(e.target.value)}

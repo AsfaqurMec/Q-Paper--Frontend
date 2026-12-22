@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState, use } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -28,7 +27,6 @@ export default function StudentDirectJoinExamPage({
   params: Promise<{ token: string }>;
 }) {
   const resolvedParams = use(params);
-  const router = useRouter();
   const token = resolvedParams.token;
 
   const [exam, setExam] = useState<PublicExamDetails | null>(null);
@@ -86,8 +84,8 @@ export default function StudentDirectJoinExamPage({
         localStorage.setItem("examcraft_access_token", res.tokens.accessToken);
       }
 
-      // Seamlessly redirect to the exam CBT take runner
-      router.push(`/student/exams/${exam.id}/take`);
+      // Full navigation ensures StudentLayout sees the fresh join session cookies
+      window.location.assign(`/student/exams/${exam.id}/take`);
     } catch (err: any) {
       setError(err.message || "Failed to enter examination room. Please verify your entry key.");
     } finally {
@@ -255,6 +253,7 @@ export default function StudentDirectJoinExamPage({
                     <Lock className="h-4 w-4 absolute left-3.5 top-3 text-slate-400" />
                     <input
                       type="text"
+                      required
                       placeholder="e.g. EXAM-8291"
                       value={entryKeyInput}
                       onChange={(e) => setEntryKeyInput(e.target.value)}
